@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Study Analyzer — Demo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: { colors: { brand: { 400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca' } } } }
+}
+</script>
+<style>
+  body { background:#020617; color:#f1f5f9; font-family:system-ui,sans-serif; }
+  ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:#0f172a} ::-webkit-scrollbar-thumb{background:#475569;border-radius:9999px}
+  .card{background:#0f172a;border:1px solid #1e293b;border-radius:1rem;padding:1.5rem}
+  .tab{display:none} .tab.active{display:block}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:8px;font-size:14px;cursor:pointer;color:#94a3b8;transition:all .15s}
+  .nav-item:hover{background:#1e293b;color:#f1f5f9}
+  .nav-item.active{background:#4f46e5;color:#fff}
+  .btn{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;border:none;transition:all .15s}
+  .btn-primary{background:#4f46e5;color:#fff} .btn-primary:hover{background:#4338ca}
+  .btn-secondary{background:#1e293b;color:#cbd5e1} .btn-secondary:hover{background:#334155}
+  .input{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:8px 12px;color:#f1f5f9;font-size:14px;width:100%;outline:none}
+  .input:focus{border-color:#6366f1}
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:12px;font-weight:500}
+  .flip-card{perspective:600px;cursor:pointer}
+  .flip-card-inner{transition:transform .5s;transform-style:preserve-3d;position:relative}
+  .flip-card.flipped .flip-card-inner{transform:rotateY(180deg)}
+  .flip-card-front,.flip-card-back{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .flip-card-back{transform:rotateY(180deg);position:absolute;top:0;left:0;width:100%}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spin{animation:spin 1s linear infinite}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .fade-in{animation:fadeIn .3s ease}
+  .progress-bar{transition:width .8s ease}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- TOP BAR -->
+<header class="border-b border-slate-800 px-4 h-14 flex items-center justify-between sticky top-0 z-30" style="background:#0f172a">
+  <div class="flex items-center gap-2">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    <span class="font-semibold text-sm">AI Study Analyzer</span>
+  </div>
+  <span class="badge" style="background:#1e293b;color:#94a3b8;font-size:11px">
+    <span style="width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block;margin-right:6px"></span>
+    Machine Learning Notes.pdf
+  </span>
+</header>
+
+<div class="flex flex-1">
+  <!-- SIDEBAR -->
+  <nav class="w-52 border-r border-slate-800 p-3 flex flex-col gap-1 pt-4" style="background:#0f172a;min-height:calc(100vh - 56px)">
+    <div class="nav-item" onclick="showTab('upload')" id="nav-upload">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Upload
+    </div>
+    <div class="nav-item active" onclick="showTab('chat')" id="nav-chat">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+      Chat
+    </div>
+    <div class="nav-item" onclick="showTab('quiz')" id="nav-quiz">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg>
+      Quiz
+    </div>
+    <div class="nav-item" onclick="showTab('flashcards')" id="nav-flashcards">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+      Flashcards
+    </div>
+    <div class="nav-item" onclick="showTab('progress')" id="nav-progress">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Progress
+    </div>
+  </nav>
+
+  <main class="flex-1 p-6 overflow-auto">
+
+    <!-- ==================== UPLOAD TAB ==================== -->
+    <div class="tab" id="tab-upload">
+      <div class="max-w-2xl mx-auto space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold">Study Materials</h1>
+          <p style="color:#94a3b8;font-size:14px;margin-top:4px">Upload PDFs to start studying with AI</p>
+        </div>
+        <div class="border-2 border-dashed border-slate-700 rounded-2xl p-10 text-center" style="cursor:pointer" onmouseenter="this.style.borderColor='#6366f1'" onmouseleave="this.style.borderColor='#334155'">
+          <svg class="mx-auto mb-3" width="36" height="36" fill="none" stroke="#475569" stroke-width="1.5" viewBox="0 0 24 24"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+          <p style="color:#cbd5e1;font-weight:500">Drop PDF here or click to browse</p>
+          <p style="color:#475569;font-size:12px;margin-top:4px">Max 25 MB</p>
+        </div>
+        <div class="space-y-2">
+          <p style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;font-weight:500">Your Documents</p>
+          <!-- Doc 1 - active -->
+          <div class="card flex items-center gap-3" style="border-color:#4f46e5;background:rgba(79,70,229,.05);cursor:pointer">
+            <div style="width:36px;height:36px;background:#1e293b;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="18" height="18" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="flex-1" style="min-width:0">
+              <p style="font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Machine Learning Notes</p>
+              <div class="flex items-center gap-2" style="margin-top:2px">
+                <svg width="12" height="12" fill="#4ade80" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01" fill="none" stroke="#4ade80" stroke-width="2"/></svg>
+                <span style="font-size:12px;color:#475569">Ready · 24 pages · 1.2 MB</span>
+              </div>
+            </div>
+            <span class="badge" style="background:rgba(79,70,229,.2);color:#818cf8;font-size:11px">Active</span>
+            <svg width="15" height="15" fill="none" stroke="#475569" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </div>
+          <!-- Doc 2 -->
+          <div class="card flex items-center gap-3" style="cursor:pointer" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+            <div style="width:36px;height:36px;background:#1e293b;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="18" height="18" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="flex-1" style="min-width:0">
+              <p style="font-size:14px;font-weight:500">Data Structures Textbook</p>
+              <div class="flex items-center gap-2" style="margin-top:2px">
+                <svg width="12" height="12" fill="#4ade80" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01" fill="none" stroke="#4ade80" stroke-width="2"/></svg>
+                <span style="font-size:12px;color:#475569">Ready · 156 pages · 8.4 MB</span>
+              </div>
+            </div>
+            <svg width="15" height="15" fill="none" stroke="#475569" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </div>
+          <!-- Doc 3 processing -->
+          <div class="card flex items-center gap-3" style="opacity:.6">
+            <div style="width:36px;height:36px;background:#1e293b;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="18" height="18" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="flex-1">
+              <p style="font-size:14px;font-weight:500">Physics Chapter 5</p>
+              <div class="flex items-center gap-2" style="margin-top:2px">
+                <svg class="spin" width="12" height="12" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"/><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
+                <span style="font-size:12px;color:#475569">Processing…</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CHAT TAB ==================== -->
+    <div class="tab active" id="tab-chat">
+      <div class="max-w-3xl mx-auto flex flex-col" style="height:calc(100vh - 120px)">
+        <div class="card flex items-center gap-3 mb-4" style="padding:12px 16px">
+          <div style="width:32px;height:32px;background:rgba(79,70,229,.2);border-radius:8px;display:flex;align-items:center;justify-content:center">
+            <svg width="16" height="16" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <div>
+            <p style="font-size:14px;font-weight:500">Machine Learning Notes.pdf</p>
+            <p style="font-size:12px;color:#64748b">Ask any question about this document</p>
+          </div>
+        </div>
+        <div id="chat-messages" class="flex-1 overflow-y-auto space-y-4 pr-1" style="gap:16px;display:flex;flex-direction:column">
+          <!-- AI message -->
+          <div class="flex gap-3 fade-in">
+            <div style="width:32px;height:32px;border-radius:50%;background:#4f46e5;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+            </div>
+            <div style="max-width:75%">
+              <div style="background:#1e293b;border-radius:16px;border-top-left-radius:4px;padding:12px 16px;font-size:14px;line-height:1.6;color:#e2e8f0">
+                Hello! I've analyzed your <strong>Machine Learning Notes</strong>. I can answer questions about supervised learning, neural networks, gradient descent, and any other topics in your document. What would you like to know?
+              </div>
+            </div>
+          </div>
+          <!-- User message -->
+          <div class="flex gap-3 flex-row-reverse fade-in">
+            <div style="width:32px;height:32px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div style="max-width:75%;display:flex;flex-direction:column;align-items:flex-end">
+              <div style="background:#4f46e5;border-radius:16px;border-top-right-radius:4px;padding:12px 16px;font-size:14px;color:white">
+                What is gradient descent and how does it work?
+              </div>
+            </div>
+          </div>
+          <!-- AI response -->
+          <div class="flex gap-3 fade-in">
+            <div style="width:32px;height:32px;border-radius:50%;background:#4f46e5;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+            </div>
+            <div style="max-width:75%">
+              <div style="background:#1e293b;border-radius:16px;border-top-left-radius:4px;padding:12px 16px;font-size:14px;line-height:1.6;color:#e2e8f0">
+                <strong>Gradient Descent</strong> is an optimization algorithm used to minimize the loss function in machine learning models.<br><br>
+                It works by:<br>
+                1. Starting at a random point on the loss surface<br>
+                2. Calculating the <em>gradient</em> (slope) at that point<br>
+                3. Moving in the <em>opposite</em> direction of the gradient by a step size called the <strong>learning rate</strong><br>
+                4. Repeating until convergence<br><br>
+                The key formula is: <code style="background:#0f172a;padding:2px 6px;border-radius:4px;font-size:12px">θ = θ - α∇J(θ)</code>
+              </div>
+              <button onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none'" style="font-size:12px;color:#475569;background:none;border:none;cursor:pointer;margin-top:4px;display:flex;align-items:center;gap:4px">
+                <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                3 sources ▾
+              </button>
+              <div style="display:none;margin-top:4px;space-y:4px">
+                <div style="background:rgba(30,41,59,.6);border:1px solid #334155;border-radius:8px;padding:8px 12px;font-size:12px;color:#94a3b8;margin-bottom:4px">[1] Gradient descent is an iterative optimization algorithm for finding the minimum of a differentiable function. In machine learning...</div>
+                <div style="background:rgba(30,41,59,.6);border:1px solid #334155;border-radius:8px;padding:8px 12px;font-size:12px;color:#94a3b8">[2] The learning rate α controls how large each step is. Too large and the algorithm may overshoot; too small and convergence is slow...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px">
+          <input class="input flex-1" id="chat-input" placeholder="Ask a question…" onkeydown="if(event.key==='Enter')sendChat()" />
+          <button class="btn btn-primary" onclick="sendChat()" style="padding:8px 12px">
+            <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== QUIZ TAB ==================== -->
+    <div class="tab" id="tab-quiz">
+      <div class="max-w-2xl mx-auto space-y-6" id="quiz-list-view">
+        <h1 class="text-2xl font-bold">Quizzes</h1>
+        <div class="card space-y-4">
+          <h2 style="font-weight:500;color:#e2e8f0">Generate a new quiz</h2>
+          <div class="flex items-center gap-3">
+            <label style="font-size:14px;color:#94a3b8;white-space:nowrap">Questions:</label>
+            <select class="input" style="width:100px" id="num-questions">
+              <option>5</option><option selected>10</option><option>15</option><option>20</option>
+            </select>
+            <button class="btn btn-primary flex items-center gap-2" onclick="startQuiz()">
+              <svg width="14" height="14" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Generate
+            </button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <p style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;font-weight:500">Previous Quizzes</p>
+          <div class="card flex items-center gap-3" style="cursor:pointer" onclick="startQuiz()" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+            <svg width="18" height="18" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg>
+            <div class="flex-1">
+              <p style="font-size:14px;font-weight:500">Quiz: Machine Learning Notes</p>
+              <p style="font-size:12px;color:#475569">10 questions · 2 attempts</p>
+            </div>
+            <span class="badge" style="background:rgba(74,222,128,.1);color:#4ade80">85%</span>
+          </div>
+          <div class="card flex items-center gap-3" style="cursor:pointer" onclick="startQuiz()" onmouseenter="this.style.borderColor='#334155'" onmouseleave="this.style.borderColor='#1e293b'">
+            <svg width="18" height="18" fill="none" stroke="#818cf8" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg>
+            <div class="flex-1">
+              <p style="font-size:14px;font-weight:500">Quiz: Machine Learning Notes</p>
+              <p style="font-size:12px;color:#475569">15 questions · 1 attempt</p>
+            </div>
+            <span class="badge" style="background:rgba(234,179,8,.1);color:#eab308">67%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Taking View -->
+      <div id="quiz-take-view" class="max-w-xl mx-auto space-y-4" style="display:none">
+        <div class="flex items-center justify-between">
+          <h1 style="font-size:18px;font-weight:700">Quiz: Machine Learning Notes</h1>
+          <button onclick="document.getElementById('quiz-take-view').style.display='none';document.getElementById('quiz-list-view').style.display='block'" style="font-size:12px;color:#475569;background:none;border:none;cursor:pointer">Exit</button>
+        </div>
+        <div class="card space-y-4" id="quiz-card">
+          <div class="flex items-center gap-3">
+            <span style="font-size:12px;color:#475569" id="q-counter">Question 1 of 5</span>
+            <div style="flex:1;height:6px;background:#1e293b;border-radius:9999px;margin:0 12px">
+              <div class="progress-bar" id="q-progress" style="width:20%;height:6px;background:#4f46e5;border-radius:9999px"></div>
+            </div>
+          </div>
+          <p style="font-weight:500;color:#f1f5f9" id="q-text">What optimization technique iteratively adjusts model parameters by moving in the direction of steepest descent of the loss function?</p>
+          <div id="q-options" class="space-y-2"></div>
+          <div id="q-explanation" style="display:none;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px 16px;font-size:14px;color:#94a3b8"></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end">
+          <button class="btn btn-primary" id="q-btn" disabled onclick="quizNext()">Check</button>
+        </div>
+      </div>
+
+      <!-- Result View -->
+      <div id="quiz-result-view" class="max-w-xl mx-auto space-y-6 fade-in" style="display:none">
+        <div class="card text-center space-y-3">
+          <div style="font-size:40px">🏆</div>
+          <h2 style="font-size:20px;font-weight:700">Quiz Complete!</h2>
+          <p style="font-size:48px;font-weight:700;color:#4ade80">80%</p>
+          <p style="color:#94a3b8;font-size:14px">4 / 5 correct</p>
+          <div style="display:flex;gap:12px;justify-content:center;padding-top:8px">
+            <button class="btn btn-secondary" onclick="startQuiz()">↺ Retake</button>
+            <button class="btn btn-primary" onclick="document.getElementById('quiz-result-view').style.display='none';document.getElementById('quiz-list-view').style.display='block'">✦ New Quiz</button>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div class="card flex gap-3" style="border-color:rgba(74,222,128,.3)"><span style="color:#4ade80;font-size:16px;flex-shrink:0">✓</span><p style="font-size:14px;color:#e2e8f0">What is gradient descent?</p></div>
+          <div class="card flex gap-3" style="border-color:rgba(74,222,128,.3)"><span style="color:#4ade80;font-size:16px;flex-shrink:0">✓</span><p style="font-size:14px;color:#e2e8f0">Define overfitting in machine learning</p></div>
+          <div class="card flex gap-3" style="border-color:rgba(239,68,68,.3)">
+            <span style="color:#ef4444;font-size:16px;flex-shrink:0">✗</span>
+            <div>
+              <p style="font-size:14px;color:#e2e8f0">Which activation function outputs values between 0 and 1?</p>
+              <p style="font-size:12px;color:#475569;margin-top:4px">You chose: <span style="color:#ef4444">B. ReLU</span> · Correct: <span style="color:#4ade80">A. Sigmoid</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FLASHCARDS TAB ==================== -->
+    <div class="tab" id="tab-flashcards">
+      <div class="max-w-2xl mx-auto space-y-6" id="fc-list-view">
+        <div class="flex items-center justify-between">
+          <h1 class="text-2xl font-bold">Flashcards</h1>
+          <button class="btn btn-primary flex items-center gap-2" onclick="startStudy()">
+            <svg width="14" height="14" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Study (6)
+          </button>
+        </div>
+        <div class="card space-y-3">
+          <div class="flex items-center gap-3 flex-wrap">
+            <label style="font-size:14px;color:#94a3b8">Generate:</label>
+            <select class="input" style="width:110px"><option>10 cards</option><option selected>15 cards</option><option>20 cards</option></select>
+            <button class="btn btn-primary flex items-center gap-2">
+              <svg width="14" height="14" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Generate
+            </button>
+            <button class="btn btn-secondary flex items-center gap-2">+ Custom</button>
+          </div>
+        </div>
+        <div class="space-y-3">
+          ${[
+            ['Gradient Descent','An iterative optimization algorithm that minimizes the loss function by moving parameters in the direction of steepest descent.'],
+            ['Overfitting','When a model learns training data too well, including noise, causing poor generalization to new data.'],
+            ['Backpropagation','Algorithm to compute gradients by applying the chain rule backward through the neural network layers.'],
+            ['Learning Rate','Hyperparameter that controls the step size during gradient descent optimization (α).'],
+            ['ReLU Activation','Rectified Linear Unit: f(x) = max(0, x). Most common activation function in deep learning.'],
+            ['Cross-Entropy Loss','Loss function used for classification problems measuring the difference between predicted and true distributions.'],
+          ].map(([f,b],i) => `
+          <div class="card flex gap-4 items-start" style="padding:16px">
+            <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div><p style="font-size:11px;color:#475569;margin-bottom:4px">Front</p><p style="font-size:14px;color:#e2e8f0">${f}</p></div>
+              <div><p style="font-size:11px;color:#475569;margin-bottom:4px">Back</p><p style="font-size:14px;color:#94a3b8">${b}</p></div>
+            </div>
+            ${i<2?'<span class="badge" style="background:#1e293b;color:#475569;font-size:11px;flex-shrink:0">Rep '+(i+2)+'</span>':''}
+          </div>`).join('')}
+        </div>
+      </div>
+
+      <!-- Study Mode -->
+      <div id="fc-study-view" class="max-w-xl mx-auto space-y-4" style="display:none">
+        <div class="flex items-center justify-between">
+          <h1 style="font-size:18px;font-weight:700">Study Mode</h1>
+          <button onclick="document.getElementById('fc-study-view').style.display='none';document.getElementById('fc-list-view').style.display='block'" style="font-size:12px;color:#475569;background:none;border:none;cursor:pointer">Exit</button>
+        </div>
+        <p style="font-size:12px;text-align:center;color:#475569" id="fc-counter">1 / 6</p>
+        <div class="flip-card" id="fc-card" onclick="flipCard()" style="user-select:none">
+          <div class="flip-card-inner">
+            <div class="flip-card-front card" style="min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px">
+              <span style="font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:.05em">Question</span>
+              <p style="font-size:18px;font-weight:500;color:#f1f5f9;padding:0 16px" id="fc-front">What is gradient descent?</p>
+              <p style="font-size:12px;color:#334155;margin-top:8px">Tap to reveal answer</p>
+            </div>
+            <div class="flip-card-back card" style="min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;background:#0f172a">
+              <span style="font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:.05em">Answer</span>
+              <p style="font-size:16px;color:#e2e8f0;padding:0 16px;line-height:1.6" id="fc-back">An iterative optimization algorithm that minimizes the loss function by moving parameters in the direction of steepest descent of the loss.</p>
+            </div>
+          </div>
+        </div>
+        <div id="fc-buttons-hidden" style="display:flex;gap:12px;justify-content:center">
+          <button class="btn btn-secondary" onclick="flipCard()">Show Answer</button>
+        </div>
+        <div id="fc-rating-buttons" style="display:none;grid-template-columns:repeat(4,1fr);gap:8px">
+          <button onclick="rateCard(0)" style="padding:10px;border-radius:8px;background:#dc2626;color:white;font-size:14px;font-weight:500;cursor:pointer;border:none">Again</button>
+          <button onclick="rateCard(1)" style="padding:10px;border-radius:8px;background:#ea580c;color:white;font-size:14px;font-weight:500;cursor:pointer;border:none">Hard</button>
+          <button onclick="rateCard(2)" style="padding:10px;border-radius:8px;background:#4f46e5;color:white;font-size:14px;font-weight:500;cursor:pointer;border:none">Good</button>
+          <button onclick="rateCard(3)" style="padding:10px;border-radius:8px;background:#16a34a;color:white;font-size:14px;font-weight:500;cursor:pointer;border:none">Easy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PROGRESS TAB ==================== -->
+    <div class="tab" id="tab-progress">
+      <div class="max-w-2xl mx-auto space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold">Progress</h1>
+          <p style="color:#94a3b8;font-size:14px;margin-top:4px">Showing stats for "Machine Learning Notes"</p>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px" class="sm:grid-cols-3">
+          ${[
+            ['#818cf8','M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 3h6v4H9z','5','Quizzes taken',''],
+            ['#4ade80','M22 11.08V12a10 10 0 1 1-5.93-9.14 M22 4 12 14.01 9 11.01','78%','Quiz accuracy','39/50 correct'],
+            ['#eab308','M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z','42','Cards reviewed',''],
+            ['#60a5fa','M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z','18','Questions asked',''],
+            ['#c084fc','M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z','2h 14m','Study time',''],
+          ].map(([color, path, val, label, sub]) => `
+          <div class="card flex items-center gap-4">
+            <div style="width:40px;height:40px;background:#1e293b;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="18" height="18" fill="none" stroke="${color}" stroke-width="2" viewBox="0 0 24 24"><path d="${path}"/></svg>
+            </div>
+            <div>
+              <p style="font-size:22px;font-weight:700;color:#f1f5f9">${val}</p>
+              <p style="font-size:12px;color:#475569">${label}</p>
+              ${sub ? `<p style="font-size:11px;color:#334155;margin-top:2px">${sub}</p>` : ''}
+            </div>
+          </div>`).join('')}
+        </div>
+
+        <div class="card space-y-4">
+          <h2 style="font-size:14px;font-weight:500;color:#cbd5e1">Quiz Score History</h2>
+          <div class="space-y-3">
+            ${[
+              ['May 13','4/5',80,'#4ade80'],
+              ['May 12','8/10',80,'#4ade80'],
+              ['May 11','7/10',70,'#eab308'],
+              ['May 10','6/10',60,'#eab308'],
+              ['May 9', '4/10',40,'#ef4444'],
+              ['May 8', '3/5', 60,'#eab308'],
+            ].map(([date, score, pct, col]) => `
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="font-size:12px;color:#475569;width:52px;flex-shrink:0">${date}</span>
+              <div style="flex:1;background:#1e293b;border-radius:9999px;height:8px">
+                <div class="progress-bar" style="width:${pct}%;height:8px;background:${col};border-radius:9999px"></div>
+              </div>
+              <span style="font-size:12px;font-weight:500;color:${col};width:36px;text-align:right">${pct}%</span>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ---- Navigation ----
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+// ---- Chat ----
+const chatResponses = [
+  "Based on your notes, <strong>supervised learning</strong> is a type of machine learning where the model is trained on labeled data — each training example has a corresponding output label. The algorithm learns to map inputs to outputs by minimizing prediction error.",
+  "Your document explains that a <strong>neural network</strong> consists of layers of interconnected nodes (neurons). Each connection has a weight that gets adjusted during training. The network learns hierarchical representations of data.",
+  "According to your notes, <strong>overfitting</strong> happens when a model memorizes training data including noise, resulting in high training accuracy but poor performance on new data. Solutions include regularization, dropout, and using more training data.",
+  "The <strong>bias-variance tradeoff</strong> is a fundamental concept: high bias means the model is too simple (underfitting), while high variance means it's too complex (overfitting). The goal is to find the sweet spot that minimizes total error."
+];
+let chatIdx = 0;
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const q = input.value.trim();
+  if (!q) return;
+  const msgs = document.getElementById('chat-messages');
+  msgs.innerHTML += `
+    <div class="flex gap-3 flex-row-reverse fade-in">
+      <div style="width:32px;height:32px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+        <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </div>
+      <div style="max-width:75%;display:flex;flex-direction:column;align-items:flex-end">
+        <div style="background:#4f46e5;border-radius:16px;border-top-right-radius:4px;padding:12px 16px;font-size:14px;color:white">${q}</div>
+      </div>
+    </div>`;
+  input.value = '';
+  setTimeout(() => {
+    const r = chatResponses[chatIdx % chatResponses.length]; chatIdx++;
+    msgs.innerHTML += `
+      <div class="flex gap-3 fade-in">
+        <div style="width:32px;height:32px;border-radius:50%;background:#4f46e5;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
+        </div>
+        <div style="max-width:75%">
+          <div style="background:#1e293b;border-radius:16px;border-top-left-radius:4px;padding:12px 16px;font-size:14px;line-height:1.6;color:#e2e8f0">${r}</div>
+        </div>
+      </div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 800);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ---- Quiz ----
+const questions = [
+  { q: 'What optimization technique moves parameters in the direction of steepest descent?', opts: ['Newton\'s Method','Gradient Descent','Random Search','Simulated Annealing'], correct: 1, exp: 'Gradient descent iteratively adjusts parameters by computing the gradient and stepping in the negative gradient direction.' },
+  { q: 'Which activation function is defined as f(x) = max(0, x)?', opts: ['Sigmoid','Tanh','ReLU','Softmax'], correct: 2, exp: 'ReLU (Rectified Linear Unit) outputs 0 for negative inputs and the input value for positive inputs.' },
+  { q: 'What is the purpose of dropout in neural networks?', opts: ['Speed up training','Reduce overfitting','Increase model size','Normalize inputs'], correct: 1, exp: 'Dropout randomly deactivates neurons during training to prevent co-adaptation and reduce overfitting.' },
+  { q: 'What does a high bias in a model typically indicate?', opts: ['Overfitting','Good fit','Underfitting','High variance'], correct: 2, exp: 'High bias means the model is too simple to capture the underlying patterns — this is underfitting.' },
+  { q: 'Which loss function is typically used for binary classification?', opts: ['MSE','Cross-Entropy','Hinge Loss','MAE'], correct: 1, exp: 'Binary cross-entropy measures the difference between predicted probability distributions and true labels.' },
+];
+let qIdx = 0, userAnswers = [], selected = null, checked = false;
+
+function startQuiz() {
+  document.getElementById('quiz-list-view').style.display = 'none';
+  document.getElementById('quiz-take-view').style.display = 'block';
+  document.getElementById('quiz-result-view').style.display = 'none';
+  qIdx = 0; userAnswers = []; selected = null; checked = false;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[qIdx];
+  selected = null; checked = false;
+  document.getElementById('q-counter').textContent = `Question ${qIdx+1} of ${questions.length}`;
+  document.getElementById('q-progress').style.width = `${((qIdx+1)/questions.length)*100}%`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-explanation').style.display = 'none';
+  const btn = document.getElementById('q-btn');
+  btn.textContent = 'Check'; btn.disabled = true;
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = q.opts.map((o,i) => `
+    <button onclick="selectOpt(${i})" id="opt-${i}" style="border:1px solid #334155;border-radius:12px;padding:12px 16px;font-size:14px;text-align:left;width:100%;color:#cbd5e1;background:none;cursor:pointer;transition:all .15s">
+      <span style="font-family:monospace;font-size:12px;opacity:.6;margin-right:8px">${String.fromCharCode(65+i)}.</span>${o}
+    </button>`).join('');
+}
+
+function selectOpt(i) {
+  if (checked) return;
+  selected = i;
+  document.querySelectorAll('[id^=opt-]').forEach((b,j) => {
+    b.style.borderColor = j===i ? '#6366f1' : '#334155';
+    b.style.background = j===i ? 'rgba(79,70,229,.1)' : 'none';
+    b.style.color = j===i ? '#fff' : '#cbd5e1';
+  });
+  document.getElementById('q-btn').disabled = false;
+}
+
+function quizNext() {
+  const btn = document.getElementById('q-btn');
+  const q = questions[qIdx];
+  if (!checked) {
+    checked = true;
+    userAnswers.push(selected);
+    document.querySelectorAll('[id^=opt-]').forEach((b,j) => {
+      if (j === q.correct) { b.style.borderColor='#4ade80'; b.style.background='rgba(74,222,128,.1)'; b.style.color='#86efac'; }
+      else if (j === selected && j !== q.correct) { b.style.borderColor='#ef4444'; b.style.background='rgba(239,68,68,.1)'; b.style.color='#fca5a5'; }
+      else { b.style.opacity='.4'; }
+      b.style.cursor='default';
+    });
+    const exp = document.getElementById('q-explanation');
+    exp.innerHTML = `<span style="color:#cbd5e1;font-weight:500">Explanation: </span>${q.exp}`;
+    exp.style.display = 'block';
+    btn.textContent = qIdx < questions.length - 1 ? 'Next' : 'Finish';
+  } else {
+    if (qIdx < questions.length - 1) { qIdx++; renderQuestion(); }
+    else {
+      document.getElementById('quiz-take-view').style.display = 'none';
+      document.getElementById('quiz-result-view').style.display = 'block';
+    }
+  }
+}
+
+// ---- Flashcards ----
+const fcData = [
+  {f:'What is gradient descent?', b:'An iterative optimization algorithm that minimizes the loss function by moving parameters in the direction of steepest descent.'},
+  {f:'Define overfitting', b:'When a model learns training data too well including noise, causing poor generalization to unseen data.'},
+  {f:'What is backpropagation?', b:'Algorithm that computes gradients by applying the chain rule backwards through network layers.'},
+  {f:'What is the learning rate?', b:'Hyperparameter controlling the step size during gradient descent (α). Too high = overshoot, too low = slow convergence.'},
+  {f:'What is ReLU?', b:'Rectified Linear Unit: f(x) = max(0, x). Most common activation function in modern deep learning.'},
+  {f:'What is cross-entropy loss?', b:'A loss function for classification that measures the difference between predicted probability distributions and true labels.'},
+];
+let fcIdx = 0, fcFlipped = false;
+
+function startStudy() {
+  document.getElementById('fc-list-view').style.display = 'none';
+  document.getElementById('fc-study-view').style.display = 'block';
+  fcIdx = 0; fcFlipped = false;
+  document.getElementById('fc-card').classList.remove('flipped');
+  document.getElementById('fc-rating-buttons').style.display = 'none';
+  document.getElementById('fc-buttons-hidden').style.display = 'flex';
+  showCard();
+}
+
+function showCard() {
+  const c = fcData[fcIdx];
+  document.getElementById('fc-front').textContent = c.f;
+  document.getElementById('fc-back').textContent = c.b;
+  document.getElementById('fc-counter').textContent = `${fcIdx+1} / ${fcData.length}`;
+  fcFlipped = false;
+  document.getElementById('fc-card').classList.remove('flipped');
+  document.getElementById('fc-rating-buttons').style.display = 'none';
+  document.getElementById('fc-buttons-hidden').style.display = 'flex';
+}
+
+function flipCard() {
+  if (!fcFlipped) {
+    fcFlipped = true;
+    document.getElementById('fc-card').classList.add('flipped');
+    document.getElementById('fc-rating-buttons').style.display = 'grid';
+    document.getElementById('fc-buttons-hidden').style.display = 'none';
+  }
+}
+
+function rateCard(r) {
+  fcIdx = (fcIdx + 1) % fcData.length;
+  showCard();
+}
+</script>
+</body>
+</html>
